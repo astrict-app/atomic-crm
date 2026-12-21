@@ -41,11 +41,11 @@ async def lifespan(app):
         for row in db.execute("""SELECT table_name,column_name FROM information_schema.columns
           WHERE table_schema='public' AND is_generated='NEVER'"""):
             COLUMNS.setdefault(row["table_name"], set()).add(row["column_name"])
-    env = dict(os.environ, PGRST_DB_URI=os.environ["DATABASE_URL"], PGRST_DB_SCHEMAS="public",
+    env = dict(os.environ, PGRST_DB_URI=os.environ.get("DATABASE_POOLED_URL", os.environ["DATABASE_URL"]), PGRST_DB_SCHEMAS="public",
                PGRST_DB_ANON_ROLE=DB_ROLE, PGRST_JWT_SECRET=SECRET,
                PGRST_SERVER_HOST="127.0.0.1", PGRST_SERVER_PORT="3001",
                PGRST_OPENAPI_MODE="disabled", PGRST_DB_POOL="2",
-               PGRST_DB_CHANNEL_ENABLED="false", PGRST_DB_POOL_MAX_IDLETIME="10")
+               PGRST_DB_PREPARED_STATEMENTS="false", PGRST_DB_CHANNEL_ENABLED="false", PGRST_DB_POOL_MAX_IDLETIME="10")
     process = subprocess.Popen(["postgrest"], env=env)
     try:
         for _ in range(60):

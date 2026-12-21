@@ -8,11 +8,12 @@ from psycopg.rows import dict_row
 
 SCHEMAS = Path(__file__).resolve().parents[1] / "supabase" / "schemas"
 
-def connect():
-    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, connect_timeout=10)
+def connect(*, migration=False):
+    url = os.environ["DATABASE_URL"] if migration else os.environ.get("DATABASE_POOLED_URL", os.environ["DATABASE_URL"])
+    return psycopg.connect(url, row_factory=dict_row, connect_timeout=10, prepare_threshold=None)
 
 def migrate():
-    with connect() as db:
+    with connect(migration=True) as db:
         db.execute("SELECT pg_advisory_xact_lock(323842219)")
         db.execute("CREATE TABLE IF NOT EXISTS public.crm_migrations (version integer PRIMARY KEY)")
         if db.execute("SELECT 1 FROM public.crm_migrations WHERE version=1").fetchone():
