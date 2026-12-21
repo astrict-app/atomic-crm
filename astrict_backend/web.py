@@ -1,5 +1,5 @@
 """Private, same-origin CRM gateway for the upstream Supabase REST client."""
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 import asyncio
 import os
@@ -222,7 +222,7 @@ def download(key: str, request: Request):
     mime = obj.get("ContentType","application/octet-stream")
     safe_image = mime in {"image/png","image/jpeg","image/gif","image/webp","image/avif","image/bmp"}
     def stream():
-        with obj["Body"] as body:
+        with closing(obj["Body"]) as body:
             yield from body.iter_chunks()
     return StreamingResponse(stream(), media_type=mime if safe_image else "application/octet-stream",
         headers={"Content-Disposition": "inline" if safe_image else f'attachment; filename="{key}"',
