@@ -6,7 +6,7 @@ This MIT-licensed distribution is based on [Atomic CRM](https://github.com/marme
 
 1. Create a private Astrict project with SQL and object-storage credentials. Select a migration-capable SQL credential and a write-capable object credential.
 2. Copy the checked-in manifest. Change hostnames and credential paths to match your project. Set the CRM_ADMIN_EMAIL secret to the verified Astrict email of the initial administrator in each environment.
-3. Link the checkout with the Astrict CLI, validate the manifest, and deploy. The manifest builds the application from the Dockerfile. For image deployments, replace the crm build setting with the published, versioned OCI image reference.
+3. Link the checkout with the Astrict CLI, validate the manifest, and deploy. The checked-in manifest pins the public Astrict OCI image by digest. To deploy a custom source build, replace the crm image setting with build: .
 4. Sign in at the CRM URL through Astrict. The CRM automatically creates the corresponding account manager record. Other project members are regular CRM users unless a CRM administrator grants the administrator role.
 5. On the Users page, an administrator with Astrict project management authority can invite an internal colleague or guest. Pending invitations can be cancelled. Disable CRM access in the user edit form to revoke all web and MCP access while keeping record ownership. Platform membership itself can be removed from Astrict Console.
 
@@ -16,7 +16,7 @@ Use the MCP hostname configured in the manifest in any Streamable HTTP MCP clien
 
 ## Build and configuration
 
-Build using Docker, which compiles the existing Vite frontend and packages the Python API, PostgREST and MCP server together.
+Build using Docker, which compiles the existing Vite frontend and packages the Python API, PostgREST and MCP server together. The public image is registry-dev.astrict.dev/astrict/atomic-crm:astrict.1 for external pulls, with latest pointing at the same release.
 
     docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
       --output type=registry,oci-mediatypes=true \
