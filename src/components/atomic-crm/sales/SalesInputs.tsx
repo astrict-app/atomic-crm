@@ -22,12 +22,14 @@ export function SalesInputs() {
         readOnly={record?.id === identity?.id}
         helperText={false}
       />
-      <BooleanInput
-        source="disabled"
-        label="Disable CRM access"
-        readOnly={record?.id === identity?.id}
-        helperText={false}
-      />
+      {record?.id && (
+        <BooleanInput
+          source="disabled"
+          label="Disable CRM access"
+          readOnly={record.id === identity?.id}
+          helperText="Preserves the user's CRM records and revokes their access."
+        />
+      )}
     </div>
   );
 }

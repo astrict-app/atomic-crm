@@ -216,12 +216,12 @@ const ProfileSection = () => {
 
         <ItemSeparator />
 
-        <InlineEditRow
-          label={translate("resources.sales.fields.email")}
-          value={data.email ?? ""}
-          onSave={(v) => saveField("email", v)}
-          type="email"
-        />
+        <Item size="sm">
+          <ItemContent>
+            <ItemTitle>{translate("resources.sales.fields.email")}</ItemTitle>
+            <span className="text-sm break-all text-muted-foreground">{data.email}</span>
+          </ItemContent>
+        </Item>
 
         <SecondaryEmailRows
           emails={data.secondary_emails ?? []}

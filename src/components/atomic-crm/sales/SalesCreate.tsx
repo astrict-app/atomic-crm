@@ -56,9 +56,7 @@ export function SalesCreate() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {translate("resources.sales.create.title", {
-                _: "Invite a user",
-              })}
+              Invite user
             </CardTitle>
           </CardHeader>
           <CardContent>

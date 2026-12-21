@@ -1,4 +1,6 @@
-# Atomic CRM
+# Atomic CRM for Astrict
+
+This open-source distribution adapts Atomic CRM for Astrict authentication, managed storage and MCP. See [Astrict deployment instructions](ASTRICT.md) to self-host it. The original upstream documentation follows below.
 
 A full-featured CRM built with React, shadcn-admin-kit, and Supabase.
 
