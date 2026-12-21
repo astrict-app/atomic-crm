@@ -9,7 +9,17 @@ export const getSupabaseClient = () => {
     supabaseClient = createClient(
       config.supabaseUrl!,
       config.supabasePublishableKey!,
-      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+      {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: {
+          fetch: (input, init) => {
+            const headers = new Headers(init?.headers);
+            headers.delete("Authorization");
+            headers.delete("apikey");
+            return fetch(input, { ...init, headers, credentials: "same-origin" });
+          },
+        },
+      },
     );
   }
   return supabaseClient;

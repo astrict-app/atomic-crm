@@ -1,6 +1,7 @@
 import { supabaseDataProvider } from "ra-supabase-core";
 import {
   HttpError,
+  fetchUtils,
   withLifecycleCallbacks,
   type DataProvider,
   type GetListParams,
@@ -29,6 +30,7 @@ const getBaseDataProvider = () =>
     instanceUrl: config.supabaseUrl!,
     apiKey: config.supabasePublishableKey!,
     supabaseClient: getSupabaseClient(),
+    httpClient: fetchUtils.fetchJson,
     sortOrder: "asc,desc.nullslast" as any,
   });
 
