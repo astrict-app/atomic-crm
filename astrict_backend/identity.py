@@ -45,7 +45,7 @@ def current_sale(headers):
             if sale["disabled"]:
                 raise HTTPException(403, "CRM access disabled")
             return sale
-        invitation = db.execute("SELECT * FROM crm_internal.invitations WHERE email=%s", (email,)).fetchone()
+        invitation = db.execute("SELECT * FROM public.crm_invitations WHERE email=%s", (email,)).fetchone()
         if invitation and invitation["disabled"]:
             raise HTTPException(403, "CRM access disabled")
         name = (member.get("name") or email).split(" ", 1)
@@ -58,7 +58,7 @@ def current_sale(headers):
             VALUES (%s,%s,%s,%s,%s) RETURNING *
         """, (user_id, email, name[0], name[1] if len(name)>1 else "", admin)).fetchone()
         if invitation:
-            db.execute("DELETE FROM crm_internal.invitations WHERE email=%s", (email,))
+            db.execute("DELETE FROM public.crm_invitations WHERE email=%s", (email,))
         return sale
 
 def require_admin(sale):
@@ -75,7 +75,7 @@ def invite(headers, sale, body):
         existing = db.execute("SELECT * FROM sales WHERE lower(email)=%s", (email,)).fetchone()
         if existing:
             raise HTTPException(409, "User already exists in CRM. Edit their CRM access instead.")
-        existing_invite = db.execute("SELECT * FROM crm_internal.invitations WHERE email=%s", (email,)).fetchone()
+        existing_invite = db.execute("SELECT * FROM public.crm_invitations WHERE email=%s", (email,)).fetchone()
         if existing_invite and not existing_invite["disabled"]:
             return {"email": email, "invitation_id": str(existing_invite["invitation_id"]), "pending": True}
         result = workload("POST", "/members", headers.get("x-astrict-user-assertion"),
@@ -91,7 +91,7 @@ def invite(headers, sale, body):
         if not result.get("invitation_id"):
             raise HTTPException(502, "Astrict returned no invitation")
         db.execute("""
-            INSERT INTO crm_internal.invitations (email, invitation_id, administrator, first_name, last_name)
+            INSERT INTO public.crm_invitations (email, invitation_id, administrator, first_name, last_name)
             VALUES (%s,%s,%s,%s,%s) ON CONFLICT (email) DO UPDATE SET
             invitation_id=excluded.invitation_id, administrator=excluded.administrator,
             first_name=excluded.first_name,last_name=excluded.last_name,disabled=false

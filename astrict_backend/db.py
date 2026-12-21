@@ -14,24 +14,24 @@ def connect():
 def migrate():
     with connect() as db:
         db.execute("SELECT pg_advisory_xact_lock(323842219)")
-        db.execute("CREATE SCHEMA IF NOT EXISTS crm_internal")
-        db.execute("CREATE TABLE IF NOT EXISTS crm_internal.migrations (version integer PRIMARY KEY)")
-        if db.execute("SELECT 1 FROM crm_internal.migrations WHERE version=1").fetchone():
+        db.execute("CREATE TABLE IF NOT EXISTS public.crm_migrations (version integer PRIMARY KEY)")
+        if db.execute("SELECT 1 FROM public.crm_migrations WHERE version=1").fetchone():
             return
         tables = (SCHEMAS / "01_tables.sql").read_text()
         tables = re.sub(r'^create extension.*?;\s*', '', tables, flags=re.M)
         tables = tables.replace("extensions.citext", "text")
+        tables = re.sub(r'^create schema if not exists "private";\s*', "", tables, flags=re.M)
         tables = re.sub(r'alter table public.sales\s+add constraint sales_user_id_fkey[^;]+;', '', tables)
         tables = re.sub(r'create table public.user_invitations \([^;]+;', '', tables)
         db.execute(tables)
         db.execute("""
-            CREATE TABLE crm_internal.invitations (
+            CREATE TABLE public.crm_invitations (
                 email text PRIMARY KEY, invitation_id uuid NOT NULL,
                 administrator boolean NOT NULL DEFAULT false,
                 first_name text NOT NULL, last_name text NOT NULL,
                 disabled boolean NOT NULL DEFAULT false
             );
-            CREATE FUNCTION crm_internal.caller_id() RETURNS uuid
+            CREATE FUNCTION public.crm_caller_id() RETURNS uuid
                 LANGUAGE sql STABLE AS $$
                 SELECT (nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub')::uuid
                 $$;
@@ -42,7 +42,7 @@ def migrate():
         for block in re.split(r'(?=CREATE OR REPLACE FUNCTION )', functions):
             match = re.match(r'CREATE OR REPLACE FUNCTION "public"\."([^"]+)"', block)
             if match and match[1] in keep:
-                db.execute(block.replace("auth.uid()", "crm_internal.caller_id()"))
+                db.execute(block.replace("auth.uid()", "public.crm_caller_id()"))
         db.execute((SCHEMAS / "03_views.sql").read_text())
         triggers = (SCHEMAS / "04_triggers.sql").read_text()
         for block in re.findall(r'create or replace trigger[^;]+;', triggers):
@@ -55,4 +55,4 @@ def migrate():
         search = re.sub(r"^(revoke|grant) execute[^;]+;\s*", "", search, flags=re.M)
         db.execute(search)
         db.execute("INSERT INTO public.configuration (id, config) VALUES (1, '{}')")
-        db.execute("INSERT INTO crm_internal.migrations VALUES (1)")
+        db.execute("INSERT INTO public.crm_migrations VALUES (1)")

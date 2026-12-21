@@ -157,17 +157,17 @@ async def users(request: Request):
 def list_invites(request: Request):
     require_admin(current_sale(request.headers))
     with connect() as db:
-        return db.execute("SELECT * FROM crm_internal.invitations WHERE disabled=false ORDER BY email").fetchall()
+        return db.execute("SELECT * FROM public.crm_invitations WHERE disabled=false ORDER BY email").fetchall()
 
 @app.delete("/api/invitations/{invitation_id}")
 def cancel_invite(invitation_id: str, request: Request):
     require_admin(current_sale(request.headers))
     with connect() as db:
-        item = db.execute("SELECT * FROM crm_internal.invitations WHERE invitation_id=%s FOR UPDATE", (invitation_id,)).fetchone()
+        item = db.execute("SELECT * FROM public.crm_invitations WHERE invitation_id=%s FOR UPDATE", (invitation_id,)).fetchone()
         if not item:
             raise HTTPException(404, "Invitation not found")
         workload("DELETE", f"/invitations/{invitation_id}", request.headers.get("x-astrict-user-assertion"))
-        db.execute("UPDATE crm_internal.invitations SET disabled=true WHERE invitation_id=%s", (invitation_id,))
+        db.execute("UPDATE public.crm_invitations SET disabled=true WHERE invitation_id=%s", (invitation_id,))
     return {"status": "cancelled"}
 
 @app.post("/functions/v1/merge_contacts")
