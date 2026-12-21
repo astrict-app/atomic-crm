@@ -1,0 +1,33 @@
+version: 1
+services:
+  crm:
+    kind: web
+    build: .
+    port: 8000
+    health: /health
+    routes:
+      - https://atomic-crm.astrict.app
+    public: false
+    writable: [/tmp]
+    secrets:
+      - /atomic-crm/sql/default
+      - /atomic-crm/app/CRM_ADMIN_EMAIL
+      - /atomic-crm/object-storage/default
+    env:
+      CRM_MCP_URL: https://mcp-atomic-crm.astrict.app/mcp
+  mcp:
+    kind: mcp
+    from: crm
+    command: ["python", "-m", "astrict_backend.mcp"]
+    port: 8000
+    health: /health
+    routes:
+      - https://mcp-atomic-crm.astrict.app/mcp
+    public: false
+    writable: [/tmp]
+    secrets:
+      - /atomic-crm/sql/default
+      - /atomic-crm/app/CRM_ADMIN_EMAIL
+    env:
+      CRM_MCP_URL: https://mcp-atomic-crm.astrict.app/mcp
+
