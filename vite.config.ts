@@ -18,7 +18,7 @@ export default defineConfig({
     tailwindcss(),
     runtimeConfig(),
     visualizer({
-      open: process.env.NODE_ENV !== "CI",
+      open: !process.env.CI && process.env.NODE_ENV !== "CI",
       filename: "./dist/stats.html",
     }),
     createHtmlPlugin({
