@@ -7,3 +7,6 @@ test-results
 .env.local
 .env.*.local
 .astrict
+
+__pycache__
+.venv

@@ -18,9 +18,12 @@ Use the MCP hostname configured in the manifest in any Streamable HTTP MCP clien
 
 Build using Docker, which compiles the existing Vite frontend and packages the Python API, PostgREST and MCP server together.
 
-    docker build -t atomic-crm:astrict.1 .
-    docker tag atomic-crm:astrict.1 registry-dev.astrict.dev/astrict/atomic-crm:astrict.1
-    docker push registry-dev.astrict.dev/astrict/atomic-crm:astrict.1
+    docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+      --output type=registry,oci-mediatypes=true \
+      --tag registry-dev.astrict.dev/astrict/atomic-crm:astrict.1 \
+      --tag registry-dev.astrict.dev/astrict/atomic-crm:latest .
+
+Use an authorized Astrict image-publisher credential for the external registry endpoint. Astrict deployments use the registry.astrict.dev hostname internally.
 
 The service is the exclusive trusted gateway to its loopback PostgREST process. It authorizes every API, attachment and user-management request and passes a short-lived internal JWT to PostgREST. Keep web and MCP routes private. Do not expose the container directly to untrusted clients.
 

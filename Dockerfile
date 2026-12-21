@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY . .
-RUN npm run build
+RUN CI=true npm run build
 
 FROM postgrest/postgrest:v14.1 AS postgrest
 FROM python:3.12-slim-bookworm
