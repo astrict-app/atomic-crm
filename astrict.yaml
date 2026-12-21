@@ -6,7 +6,7 @@ services:
     port: 8000
     health: /health
     routes:
-      - https://atomic-crm.astrict.app
+      - https://atomic.astrict.app
     public: false
     writable: [/tmp]
     secrets:
