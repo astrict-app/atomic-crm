@@ -2,7 +2,7 @@ version: 1
 services:
   crm:
     kind: web
-    image: registry.astrict.dev/astrict/atomic-crm@sha256:ff93ed00a443f40227ffa756657a3fd1639c96bc7cadf56c64f6d4af8e9f37e7
+    image: registry-dev.astrict.dev/astrict/atomic-crm@sha256:ff93ed00a443f40227ffa756657a3fd1639c96bc7cadf56c64f6d4af8e9f37e7
     port: 8000
     health: /health
     routes:
