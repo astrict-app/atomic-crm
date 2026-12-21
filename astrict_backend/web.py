@@ -44,7 +44,8 @@ async def lifespan(app):
     env = dict(os.environ, PGRST_DB_URI=os.environ["DATABASE_URL"], PGRST_DB_SCHEMAS="public",
                PGRST_DB_ANON_ROLE=DB_ROLE, PGRST_JWT_SECRET=SECRET,
                PGRST_SERVER_HOST="127.0.0.1", PGRST_SERVER_PORT="3001",
-               PGRST_OPENAPI_MODE="disabled")
+               PGRST_OPENAPI_MODE="disabled", PGRST_DB_POOL="2",
+               PGRST_DB_CHANNEL_ENABLED="false", PGRST_DB_POOL_MAX_IDLETIME="10")
     process = subprocess.Popen(["postgrest"], env=env)
     try:
         for _ in range(60):
