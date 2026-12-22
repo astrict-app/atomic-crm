@@ -16,11 +16,11 @@ Use the MCP hostname configured in the manifest in any Streamable HTTP MCP clien
 
 ## Build and configuration
 
-Build using Docker, which compiles the existing Vite frontend and packages the Python API, PostgREST and MCP server together. The public image is registry-dev.astrict.dev/astrict/atomic-crm:astrict.1 for external pulls, with latest pointing at the same release.
+Build using Docker, which compiles the existing Vite frontend and packages the Python API, PostgREST and MCP server together. The public image is registry-dev.astrict.dev/astrict/atomic-crm:astrict.2 for external pulls, with latest pointing at the same release.
 
     docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
       --output type=registry,oci-mediatypes=true \
-      --tag registry-dev.astrict.dev/astrict/atomic-crm:astrict.1 \
+      --tag registry-dev.astrict.dev/astrict/atomic-crm:astrict.2 \
       --tag registry-dev.astrict.dev/astrict/atomic-crm:latest .
 
 Use an authorized Astrict image-publisher credential for the external registry endpoint. The manifest uses the publicly reachable registry-dev.astrict.dev endpoint.
