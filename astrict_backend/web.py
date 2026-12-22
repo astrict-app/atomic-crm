@@ -17,9 +17,10 @@ import jwt
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.middleware.gzip import GZipMiddleware
 import uvicorn
 
-from .db import connect, migrate
+from .db import connect, migrate, pool
 from .identity import current_sale, invite, update_sale, require_admin, workload
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -31,6 +32,7 @@ WRITABLE = {"companies", "contacts", "deals", "tasks", "contact_notes", "deal_no
 SECRET = secrets.token_hex(32)
 DB_ROLE = None
 COLUMNS = {}
+REST = httpx.AsyncClient(base_url="http://127.0.0.1:3001", timeout=45)
 
 @asynccontextmanager
 async def lifespan(app):
@@ -50,10 +52,9 @@ async def lifespan(app):
     try:
         for _ in range(60):
             try:
-                async with httpx.AsyncClient() as client:
-                    response = await client.get("http://127.0.0.1:3001/init_state", timeout=1)
-                    if response.is_success:
-                        break
+                response = await REST.get("/init_state", timeout=1)
+                if response.is_success:
+                    break
             except httpx.RequestError:
                 pass
             if process.poll() is not None:
@@ -63,10 +64,21 @@ async def lifespan(app):
             raise RuntimeError("PostgREST never became ready")
         yield
     finally:
+        await REST.aclose()
+        pool().close()
         process.terminate()
         process.wait(timeout=10)
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+class Compress(GZipMiddleware):
+    async def __call__(self, scope, receive, send):
+        # Attachments are mostly compressed formats already
+        if scope["type"] == "http" and scope["path"].startswith("/storage/"):
+            return await self.app(scope, receive, send)
+        await super().__call__(scope, receive, send)
+
+app.add_middleware(Compress, minimum_size=1024, compresslevel=6)
 
 @app.middleware("http")
 async def protect(request, call_next):
@@ -79,8 +91,7 @@ async def protect(request, call_next):
             return JSONResponse({"message": "Cross-site write denied"}, status_code=403)
     result = await call_next(request)
     result.headers["X-Content-Type-Options"] = "nosniff"
-    if not request.url.path.startswith("/assets/"):
-        result.headers["Cache-Control"] = "private, no-store"
+    result.headers.setdefault("Cache-Control", "private, no-store")
     return result
 
 @app.exception_handler(HTTPException)
@@ -114,10 +125,9 @@ async def rest_call(request, route, sale, body=None, method=None):
     for key in ["accept", "content-type", "prefer", "range", "range-unit"]:
         if key in request.headers:
             headers[key] = request.headers[key]
-    async with httpx.AsyncClient(timeout=45) as client:
-        return await client.request(method or request.method, "http://127.0.0.1:3001/" + route,
-                                    params=request.query_params.multi_items(), headers=headers,
-                                    content=body)
+    return await REST.request(method or request.method, "/" + route,
+                              params=request.query_params.multi_items(), headers=headers,
+                              content=body)
 
 @app.api_route("/rest/v1/{route:path}", methods=["GET", "HEAD", "POST", "PATCH", "DELETE", "PUT"])
 async def rest(request: Request, route: str):
@@ -234,8 +244,18 @@ def frontend(path: str):
         raise HTTPException(404, "Not found")
     file = (DIST / path).resolve()
     if file.is_relative_to(DIST) and file.is_file():
-        return FileResponse(file)
+        return FileResponse(file, headers={"Cache-Control": cache_policy(path)})
+    if path.startswith("assets/"):
+        # A chunk of a previous release: the app reloads itself when this fails
+        raise HTTPException(404, "Not found")
     return FileResponse(DIST / "index.html")
+
+def cache_policy(path):
+    if path.startswith("assets/"):
+        return "private, max-age=31536000, immutable"  # the file name contains a content hash
+    if path.endswith((".html", ".js", ".map")):
+        return "private, no-store"  # entry points must follow each release
+    return "private, max-age=3600"
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT","8000")))
