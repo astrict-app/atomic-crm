@@ -1,16 +1,29 @@
 """Build the native database using upstream declarative SQL."""
+from functools import lru_cache
 from pathlib import Path
 import re
 import os
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 SCHEMAS = Path(__file__).resolve().parents[1] / "supabase" / "schemas"
 
+CONNECTION = {"row_factory": dict_row, "connect_timeout": 10, "prepare_threshold": None}
+
+@lru_cache(maxsize=1)
+def pool():
+    url = os.environ.get("DATABASE_POOLED_URL", os.environ["DATABASE_URL"])
+    # Small, for managed database quotas. The check replaces connections closed by the server.
+    return ConnectionPool(url, kwargs=CONNECTION, min_size=1, max_size=4, timeout=15,
+                          max_idle=300, check=ConnectionPool.check_connection, open=True)
+
 def connect(*, migration=False):
-    url = os.environ["DATABASE_URL"] if migration else os.environ.get("DATABASE_POOLED_URL", os.environ["DATABASE_URL"])
-    return psycopg.connect(url, row_factory=dict_row, connect_timeout=10, prepare_threshold=None)
+    """Context manager for one transaction: commits on success, rolls back on error."""
+    if migration:
+        return psycopg.connect(os.environ["DATABASE_URL"], **CONNECTION)
+    return pool().connection()
 
 def migrate():
     with connect(migration=True) as db:

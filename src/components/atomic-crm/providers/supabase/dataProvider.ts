@@ -21,6 +21,7 @@ import type {
 } from "../../types";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import { config } from "../../root/config";
+import { clearSaleCache } from "./astrictAuthProvider";
 import { getIsInitialized } from "./authProvider";
 import { searchDealCategories } from "./searchDealCategories";
 import { getSupabaseClient } from "./supabase";
@@ -208,6 +209,7 @@ const getDataProviderWithCustomMethods = () => {
         );
       }
 
+      clearSaleCache();
       return updatedData.data;
     },
     async updatePassword(id: Identifier) {

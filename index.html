@@ -11,7 +11,12 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="manifest" href="./manifest.json" />
+    <!-- The Astrict gateway needs the session cookie, which manifests omit by default -->
+    <link
+      rel="manifest"
+      href="./manifest.json"
+      crossorigin="use-credentials"
+    />
     <link rel="shortcut icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" sizes="40x40" href="./appIcon/40.png" />
     <link rel="apple-touch-icon" sizes="58x58" href="./appIcon/58.png" />
